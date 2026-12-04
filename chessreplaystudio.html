@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Match Replay Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#142238;--panel2:#1b2d46;--text:#edf4ff;--muted:#a8bad2;--accent:#71b7ff;--gold:#ffd166;--line:#304661;--good:#69d6a4;--bad:#ff8d8d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0a1220,#101e32);color:var(--text);font:15px/1.45 system-ui,Segoe UI,Arial,sans-serif}
+header{padding:18px clamp(14px,3vw,32px);border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:clamp(21px,3vw,30px);margin:0}header p{margin:3px 0 0;color:var(--muted)}button,.filebtn,select,input,textarea{font:inherit}
+button,.filebtn{border:1px solid #49627f;background:#243a57;color:var(--text);border-radius:10px;padding:9px 13px;cursor:pointer}
+button:hover,.filebtn:hover{border-color:var(--accent);background:#2b4566}button:disabled{opacity:.4;cursor:not-allowed}.primary{background:#1765a8;border-color:#4b9de0}.subtle{background:transparent}
+main{max-width:1200px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(300px,.95fr);gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:15px;min-width:0}.panel h2{font-size:18px;margin:0 0 12px}
+.board-wrap{width:min(100%,680px);margin:auto}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;border:5px solid #25364a;border-radius:5px;overflow:hidden}
+.sq{position:relative;display:grid;place-items:center;aspect-ratio:1;font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(27px,6.2vw,66px);line-height:1;user-select:none}
+.light{background:#f0d9b5;color:#171717}.dark{background:#b58863;color:#171717}
+.whitepiece{color:#fffdf5;text-shadow:1px 1px 2px #222,-1px -1px 1px #222}.blackpiece{color:#161616;text-shadow:0 1px 1px #eee}
+.coord{position:absolute;font:700 10px system-ui;left:4px;top:2px;opacity:.7}.filecoord{position:absolute;right:4px;bottom:1px;font:700 10px system-ui;opacity:.7}
+.last{box-shadow:inset 0 0 0 4px #f4d35e}.current{box-shadow:inset 0 0 0 4px #57c7a3}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.status{padding:9px 11px;border-radius:9px;background:#0d1929;color:var(--muted);margin-top:10px;min-height:42px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.field{display:grid;gap:5px;margin:9px 0}.field label{font-size:13px;color:var(--muted)}input[type=text],input[type=number],select,textarea{width:100%;border:1px solid #49627f;background:#0d1929;color:var(--text);padding:10px;border-radius:9px}textarea{min-height:120px;resize:vertical}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}.meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.meta div{background:#0d1929;border-radius:9px;padding:9px}.meta small{display:block;color:var(--muted)}
+.move-list{max-height:270px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;background:#0d1929}.ply{display:inline-block;margin:3px;padding:5px 8px;border-radius:7px;color:var(--text);cursor:pointer}.ply:hover{background:#29415f}.ply.active{background:#1765a8;outline:1px solid #7ec3ff}.muted{color:var(--muted);font-size:13px}.range{width:100%;accent-color:#65b9ff}.help{display:inline-grid;place-items:center;width:18px;height:18px;border:1px solid #8ca2bd;border-radius:50%;font-size:11px;font-weight:800;color:#dce9fb;margin-left:4px;cursor:help}
+.tour-overlay{position:fixed;inset:0;background:#030914dd;z-index:20;display:grid;place-items:center;padding:16px}.tour-card{width:min(520px,100%);background:#1a2b43;border:1px solid #8aa1bd;border-radius:16px;padding:22px;box-shadow:0 20px 70px #000b}.tour-card h2{margin:8px 0}.tour-card p{color:#d3dfef}.tour-step{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.08em}.tour-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:18px}.hidden{display:none!important}.error{color:var(--bad)}.success{color:var(--good)}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:12px}.board-wrap{width:min(100%,600px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div><h1>♟ Chess Match Replay Studio</h1><p>Load a recorded championship game and replay every move, step by step or automatically.</p></div><button class="primary" id="tourBtn" title="Guided explanation of the controls">ⓘ Take a tour</button></header>
+<main>
+<section class="panel">
+ <h2>Game board</h2>
+ <div class="board-wrap"><div id="board" class="board" role="img" aria-label="Chess board showing the current replay position"></div></div>
+ <div class="controls">
+  <button id="firstBtn" title="Jump to the starting position">|◀ First</button>
+  <button id="prevBtn" title="Go back one ply">◀ Previous</button>
+  <button class="primary" id="nextBtn" title="Play the next recorded move">Next move ▶</button>
+  <button id="lastBtn" title="Jump to the final position">Last ▶|</button>
+ </div>
+ <div class="controls">
+  <button class="primary" id="autoBtn" title="Automatically play all remaining moves">▶ Play all</button>
+  <button id="stopBtn" title="Pause automatic playback" disabled>Ⅱ Pause</button>
+  <label class="muted" for="speed">Playback speed</label>
+  <select id="speed" title="Choose the delay between automatic moves"><option value="2000">Slow · 2 sec</option><option value="1200" selected>Normal · 1.2 sec</option><option value="600">Fast · 0.6 sec</option><option value="300">Very fast · 0.3 sec</option></select>
+ </div>
+ <div class="field"><label for="progress">Move progress</label><input class="range" id="progress" type="range" min="0" max="0" value="0" step="1" title="Drag to jump to any position in the recorded game"><div class="row" style="justify-content:space-between"><span id="progressText" class="muted">Move 0 of 0</span><span id="turnText" class="muted">White to move</span></div></div>
+ <div id="status" class="status" aria-live="polite">Load a PGN game to begin replay.</div>
+</section>
+<section class="panel">
+ <h2>Load a recorded match</h2>
+ <div class="row">
+  <label class="filebtn" for="pgnFile" title="Choose a PGN file from your device">📂 Upload PGN file</label><input id="pgnFile" type="file" accept=".pgn,.txt,text/plain">
+  <button id="sampleBtn" title="Load an example championship-style game">Load sample game</button>
+  <button id="clearBtn" class="subtle" title="Clear the loaded game">Clear</button>
+ </div>
+ <p class="muted">Supported format: PGN (Portable Game Notation), commonly exported by chess websites, chess databases and tournament software.</p>
+ <div class="field"><label for="pgnText">Or paste PGN text <span class="help" title="Paste the complete PGN including move list. Game tags such as Event, White, Black and Result are optional.">i</span></label><textarea id="pgnText" placeholder='[Event "Club Championship"]&#10;[White "Player A"]&#10;[Black "Player B"]&#10;[Result "1-0"]&#10;&#10;1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 1-0'></textarea></div>
+ <div class="row"><button id="loadTextBtn" class="primary" title="Read the pasted PGN and prepare the replay">Load pasted PGN</button><button id="downloadSampleBtn" title="Download the example game as a PGN file">Download sample PGN</button></div>
+ <div id="loadMessage" class="status" aria-live="polite">No game loaded yet.</div>
+ <h2 style="margin-top:18px">Game information</h2>
+ <div class="meta">
+  <div><small>Event</small><strong id="event">—</strong></div><div><small>Result</small><strong id="result">—</strong></div>
+  <div><small>White</small><strong id="white">—</strong></div><div><small>Black</small><strong id="black">—</strong></div>
+  <div><small>Date</small><strong id="date">—</strong></div><div><small>Total moves</small><strong id="total">0</strong></div>
+ </div>
+ <h2 style="margin-top:18px">Recorded moves</h2>
+ <div id="moveList" class="move-list muted">Moves will appear here after loading a PGN.</div>
+ <p class="muted">Tip: Select any move in the list to jump directly to that board position. Previous and Next replay the original game; they do not ask you to make moves.</p>
+</section>
+</main>
+<div id="tour" class="tour-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle">
+ <div class="tour-card"><div class="tour-step" id="tourCount">STEP 1</div><h2 id="tourTitle">Welcome</h2><p id="tourText"></p><div class="tour-actions"><button id="tourExit">Exit tour</button><div class="row"><button id="tourBack">← Back</button><button class="primary" id="tourNext">Next →</button></div></div></div>
+</div>
+<script>
+"use strict";
+const GLYPH={K:"♔",Q:"♕",R:"♖",B:"♗",N:"♘",P:"♙",k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟︎",".":""};
+const START="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+const D={n:[-33,-31,-18,-14,14,18,31,33],b:[-17,-15,15,17],r:[-16,-1,1,16],k:[-17,-16,-15,-1,1,15,16,17]};
+const on=i=>i>=0&&i<128&&!(i&0x88), side=p=>!p||p==="."?0:p===p.toUpperCase()?1:-1;
+const square=i=>"abcdefgh"[i&7]+(8-(i>>4)), idx=s=>(8-Number(s[1]))*16+"abcdefgh".indexOf(s[0]);
+function parseFen(fen){let f=fen.trim().split(/\s+/),rows=f[0].split("/"),b=Array(128).fill(".");if(rows.length!==8)throw Error("Invalid FEN: expected eight ranks.");rows.forEach((row,r)=>{let c=0;for(let x of row){if(/[1-8]/.test(x))c+=+x;else{if(!/[prnbqkPRNBQK]/.test(x)||c>=8)throw Error("Invalid FEN piece placement.");b[r*16+c++]=x}}if(c!==8)throw Error("Invalid FEN rank width.")});if(b.filter(x=>x==="K").length!==1||b.filter(x=>x==="k").length!==1)throw Error("The starting position must contain exactly one king per side.");return{b,t:f[1]==="w"?1:-1,c:(f[2]||"-").includes("K")*1|(f[2]||"-").includes("Q")*2|(f[2]||"-").includes("k")*4|(f[2]||"-").includes("q")*8,ep:f[3]&&f[3]!=="-"?idx(f[3]):-1,half:+(f[4]||0),full:+(f[5]||1)}}
+function attacked(s,target,by){for(let f=0;f<128;f++){if(!on(f)||side(s.b[f])!==by)continue;let p=s.b[f].toLowerCase();if(p==="p"){if(target===f-16*by-1||target===f-16*by+1)return true;continue}for(let d of(D[p]||D.k)){for(let t=f+d;on(t);t+=d){if(t===target)return true;if(s.b[t]!=="."||p==="n"||p==="k")break}}}return false}
+function check(s,color=s.t){let k=s.b.indexOf(color===1?"K":"k");return k<0||attacked(s,k,-color)}
+function apply(s,m){let[f,t,prom,flag]=m,b=s.b.slice(),piece=b[f],cap=b[t],c=s.c;b[f]=".";b[t]=prom?(s.t===1?prom.toUpperCase():prom):piece;if(flag==="ep")b[t+16*s.t]=".";if(flag==="castle"){let rf=t>f?f+3:f-4,rt=t>f?f+1:f-1;b[rt]=b[rf];b[rf]="."}if(piece==="K")c&=~3;if(piece==="k")c&=~12;let bits={119:1,112:2,7:4,0:8};if(piece.toLowerCase()==="r")c&=~(bits[f]||0);if(cap.toLowerCase()==="r")c&=~(bits[t]||0);return{b,t:-s.t,c,ep:piece.toLowerCase()==="p"&&Math.abs(t-f)===32?(t+f)/2:-1,half:piece.toLowerCase()==="p"||cap!=="."||flag==="ep"?0:s.half+1,full:s.full+(s.t===-1?1:0)}}
+function pseudo(s){let out=[];for(let f=0;f<128;f++){if(!on(f)||side(s.b[f])!==s.t)continue;let p=s.b[f].toLowerCase(),add=(t,flag="")=>{if(s.b[t].toLowerCase()==="k")return;if(p==="p"&&(t>>4===0||t>>4===7))for(let q of["q","r","b","n"])out.push([f,t,q,flag]);else out.push([f,t,"",flag])};if(p==="p"){let t=f-16*s.t;if(on(t)&&s.b[t]==="."){add(t);let u=t-16*s.t;if((f>>4)===(s.t===1?6:1)&&s.b[u]===".")add(u)}for(let d of[-1,1]){let u=t+d;if(!on(u))continue;if(side(s.b[u])===-s.t)add(u);else if(u===s.ep&&s.b[u]==="."&&s.b[u+16*s.t]===(s.t===1?"p":"P"))add(u,"ep")}}else{for(let d of(D[p]||D.k))for(let t=f+d;on(t);t+=d){if(side(s.b[t])===s.t)break;add(t);if(s.b[t]!=="."||p==="n"||p==="k")break}let home=s.t===1?116:4,rook=s.t===1?"R":"r",bits=s.t===1?[1,2]:[4,8];if(p==="k"&&f===home&&!check(s)){if((s.c&bits[0])&&s.b[f+3]===rook&&s.b[f+1]==="."&&s.b[f+2]==="."&&!attacked(s,f+1,-s.t)&&!attacked(s,f+2,-s.t))add(f+2,"castle");if((s.c&bits[1])&&s.b[f-4]===rook&&s.b[f-1]==="."&&s.b[f-2]==="."&&s.b[f-3]==="."&&!attacked(s,f-1,-s.t)&&!attacked(s,f-2,-s.t))add(f-2,"castle")}}}return out}
+const legal=s=>pseudo(s).filter(m=>!check(apply(s,m),s.t));
+function parseSan(s,token){let san=token.replace(/[!?+#]+$/g,"").replace(/e\.p\./i,"").trim();if(san==="O-O"||san==="0-0"||san==="O-O-O"||san==="0-0-0"){let king=s.b.indexOf(s.t===1?"K":"k"),to=king+(san.includes("O-O-O")?-2:2),m=legal(s).find(x=>x[0]===king&&x[1]===to&&x[3]==="castle");if(!m)throw Error("Illegal castling move: "+token);return m}
+let promo="";let pm=san.match(/=([QRBN])/i);if(pm){promo=pm[1].toLowerCase();san=san.replace(/=[QRBN]/i,"")}let dest=san.match(/([a-h][1-8])$/);if(!dest)throw Error("Cannot read destination square in move: "+token);let to=idx(dest[1]);san=san.slice(0,-2);let piece="p";if(/^[KQRBN]/.test(san)){piece=san[0].toLowerCase();san=san.slice(1)}let capture=san.includes("x");san=san.replace("x","");let file="",rank="";for(let ch of san){if(/[a-h]/.test(ch))file=ch;else if(/[1-8]/.test(ch))rank=ch;else throw Error("Unrecognised move notation: "+token)}let candidates=legal(s).filter(m=>m[1]===to&&s.b[m[0]].toLowerCase()===piece&&(!file||"abcdefgh"[m[0]&7]===file)&&(!rank||(8-(m[0]>>4))===+rank)&&(!promo||m[2]===promo));candidates=candidates.filter(m=>{let cap=s.b[m[1]]!=="."||m[3]==="ep";return capture===cap});if(candidates.length!==1)throw Error(candidates.length?"Ambiguous move: "+token:"Illegal or unsupported move: "+token);return candidates[0]}
+function stripPgn(pgn){let x=pgn.replace(/^\uFEFF/,"").replace(/\r/g,"");let tags={},body=x.replace(/^\s*\[([A-Za-z0-9_]+)\s+"((?:\\.|[^"])*)"\]\s*$/gm,(_,k,v)=>(tags[k]=v.replace(/\\"/g,'"'),""));body=body.replace(/\{[^}]*\}/gs," ").replace(/;[^\n]*/g," ");let depth=0,out="";for(let ch of body){if(ch==="("){depth++;continue}if(ch===")"){depth=Math.max(0,depth-1);continue}if(!depth)out+=ch}let tokens=out.replace(/\$\d+/g," ").replace(/\d+\.(\.\.)?/g," ").split(/\s+/).filter(Boolean).filter(t=>!["1-0","0-1","1/2-1/2","*"].includes(t));return{tags,tokens}}
+function buildGame(pgn){let{tags,tokens}=stripPgn(pgn),start=tags.SetUp==="1"&&tags.FEN?parseFen(tags.FEN):parseFen(START),states=[start],moves=[];for(let tok of tokens){if(/^\d+\.{1,3}$/.test(tok))continue;let m=parseSan(states.at(-1),tok);moves.push({m,san:tok});states.push(apply(states.at(-1),m))}return{tags,states,moves,result:tags.Result||"*" }}
+const $=id=>document.getElementById(id);
+let game=null,ply=0,timer=null;
+function stop(){if(timer){clearInterval(timer);timer=null}$("autoBtn").disabled=false;$("stopBtn").disabled=true;$("autoBtn").textContent="▶ Play all"}
+function draw(){let s=game?game.states[ply]:parseFen(START),board=$("board");board.innerHTML="";let last=ply?game.moves[ply-1].m:null;for(let r=0;r<8;r++)for(let c=0;c<8;c++){let i=r*16+c,el=document.createElement("div");el.className="sq "+((r+c)%2?"dark":"light");if(last&&(i===last[0]||i===last[1]))el.classList.add("last");let piece=s.b[i];el.innerHTML=(c===0?`<span class="coord">${8-r}</span>`:"")+(r===7?`<span class="filecoord">${"abcdefgh"[c]}</span>`:"")+`<span class="${side(piece)===1?"whitepiece":"blackpiece"}">${GLYPH[piece]}</span>`;el.setAttribute("aria-label",square(i)+" "+(piece==="."?"empty":piece));board.appendChild(el)}$("progress").max=game?game.moves.length:0;$("progress").value=ply;$("progressText").textContent=`Ply ${ply} of ${game?game.moves.length:0} · Move ${Math.ceil(ply/2)}`;$("turnText").textContent=s.t===1?"White to move":"Black to move";$("prevBtn").disabled=!game||ply===0;$("firstBtn").disabled=!game||ply===0;$("nextBtn").disabled=!game||ply>=game.moves.length;$("lastBtn").disabled=!game||ply>=game.moves.length;renderMoves();$("status").textContent=!game?"Load a PGN game to begin replay.":ply===0?"Starting position — White to move.":ply===game.moves.length?`End of game · Result ${game.result}`:`${game.states[ply].t===1?"White":"Black"} to move next · Showing position after ${game.moves[ply-1].san}.`}
+function renderMoves(){let el=$("moveList");if(!game){el.textContent="Moves will appear here after loading a PGN.";return}el.innerHTML="";game.moves.forEach((x,i)=>{if(i%2===0){let n=document.createElement("strong");n.textContent=(Math.floor(i/2)+1)+". ";el.appendChild(n)}let b=document.createElement("button");b.className="ply"+(ply===i+1?" active":"");b.textContent=x.san;b.title="Jump to position after "+x.san;b.addEventListener("click",()=>{stop();ply=i+1;draw()});el.appendChild(b)})}
+function showGame(g){stop();game=g;ply=0;let t=g.tags;$("event").textContent=t.Event||"—";$("white").textContent=t.White||"—";$("black").textContent=t.Black||"—";$("date").textContent=t.Date||"—";$("result").textContent=g.result;$("total").textContent=Math.ceil(g.moves.length/2);$("loadMessage").textContent=`Loaded ${g.moves.length} half-moves (${Math.ceil(g.moves.length/2)} full moves).`; $("loadMessage").className="status success";draw()}
+function loadPgn(text){try{let g=buildGame(text);if(!g.moves.length)throw Error("No moves found. Please provide a PGN move list.");showGame(g)}catch(e){$("loadMessage").textContent="Could not load game: "+e.message;$("loadMessage").className="status error"}}
+$("pgnFile").addEventListener("change",async e=>{let f=e.target.files[0];if(f)loadPgn(await f.text());e.target.value=""});
+$("loadTextBtn").onclick=()=>$("pgnText").value.trim()?loadPgn($("pgnText").value):($("loadMessage").textContent="Paste PGN text first.");
+$("nextBtn").onclick=()=>{stop();if(game&&ply<game.moves.length){ply++;draw()}};
+$("prevBtn").onclick=()=>{stop();ply=Math.max(0,ply-1);draw()};
+$("firstBtn").onclick=()=>{stop();ply=0;draw()};
+$("lastBtn").onclick=()=>{stop();if(game){ply=game.moves.length;draw()}};
+$("progress").oninput=e=>{stop();ply=+e.target.value;draw()};
+$("autoBtn").onclick=()=>{if(!game)return;if(ply>=game.moves.length)ply=0;stop();$("autoBtn").disabled=true;$("stopBtn").disabled=false;$("autoBtn").textContent="▶ Playing…";timer=setInterval(()=>{if(!game||ply>=game.moves.length){stop();return}ply++;draw();if(ply>=game.moves.length)stop()},+$("speed").value);draw()};
+$("stopBtn").onclick=stop;
+$("clearBtn").onclick=()=>{stop();game=null;ply=0;["event","white","black","date","result"].forEach(x=>$(x).textContent="—");$("total").textContent="0";$("loadMessage").textContent="Cleared. Load another PGN.";draw()};
+const SAMPLE=`[Event "Open Championship - Example Game"]
+[Site "Training board"]
+[Date "2025.01.01"]
+[Round "1"]
+[White "Player A"]
+[Black "Player B"]
+[Result "1-0"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7
+6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7
+11. c4 c6 12. Nc3 Qc7 13. Be3 Bb7 14. Rc1 Rfe8
+15. cxb5 axb5 16. Nxb5 Qb8 17. dxe5 dxe5 18. Nc3`;
+$("sampleBtn").onclick=()=>{$("pgnText").value=SAMPLE;loadPgn(SAMPLE)};
+$("downloadSampleBtn").onclick=()=>{let a=document.createElement("a"),u=URL.createObjectURL(new Blob([SAMPLE],{type:"application/x-chess-pgn"}));a.href=u;a.download="sample_championship_game.pgn";a.click();URL.revokeObjectURL(u)};
+const tourSteps=[
+["Welcome","This tool replays a recorded chess game from its original starting position. Load a PGN file or paste the PGN text."],
+["Upload PGN file","Choose a .pgn or .txt file exported from a chess website, tournament platform or chess database. The game will be parsed and checked move by move."],
+["Paste PGN text","Paste a complete PGN here. Player names, event, date and result tags are shown when included."],
+["Load pasted PGN","Click this to read the pasted game. If a move cannot be interpreted or is illegal, an error message identifies the problem."],
+["Load sample game","Try the built-in example to see how the replay works without needing your own file."],
+["Download sample PGN","Save the example as a .pgn file. You can use it to test the file upload feature."],
+["Game information","The event, player names, date, result and move count are read from the PGN tags."],
+["Chessboard","The board starts at the recorded game's initial position. Highlighted squares show the move just played."],
+["First and Previous","First returns to the starting position. Previous steps back one recorded half-move."],
+["Next move and Last","Next move advances exactly one recorded half-move. Last jumps to the final board position."],
+["Play all and Pause","Play all automatically replays the remaining moves. Pause stops playback immediately."],
+["Playback speed","Choose the delay between automatic moves. Slow is useful for teaching; faster settings help review a game quickly."],
+["Move progress slider","Drag the slider to jump to any point in the game. The board and selected move update together."],
+["Recorded moves list","Select any move to jump to the position immediately after that move. The active move is highlighted."],
+["Clear","Clear the current game before loading another PGN."]
+];
+let tourIndex=0;
+function showTour(){let st=tourSteps[tourIndex];$("tourCount").textContent=`STEP ${tourIndex+1} OF ${tourSteps.length}`;$("tourTitle").textContent=st[0];$("tourText").textContent=st[1];$("tour").classList.remove("hidden");$("tourBack").disabled=tourIndex===0;$("tourNext").textContent=tourIndex===tourSteps.length-1?"Finish":"Next →"}
+$("tourBtn").onclick=()=>{tourIndex=0;showTour()};$("tourExit").onclick=()=>$("tour").classList.add("hidden");$("tourBack").onclick=()=>{tourIndex=Math.max(0,tourIndex-1);showTour()};$("tourNext").onclick=()=>{if(tourIndex===tourSteps.length-1){$("tour").classList.add("hidden");return}tourIndex++;showTour()};$("tour").addEventListener("click",e=>{if(e.target.id==="tour")$("tour").classList.add("hidden")});document.addEventListener("keydown",e=>{if(e.key==="Escape")$("tour").classList.add("hidden")});
+function addHelp(){document.querySelectorAll("button,select,.filebtn").forEach(el=>{if(!el.title)return;let h=document.createElement("span");h.className="help";h.textContent="i";h.title=el.title;h.setAttribute("aria-label","Help: "+el.title);el.insertAdjacentElement("afterend",h)})}
+addHelp();draw();
+</script>
+</body></html>

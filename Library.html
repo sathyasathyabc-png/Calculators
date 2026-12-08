@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Library Centre Manager</title>
+<meta name="claude:search" content="A small library management tool for running a library centre. Keep a book catalogue with stock counts (copies owned, lent out, available, lost), register members, issue and return books, and see overdue loans with fines. Tabbed layout with light and dark themes and JSON backup. Similar to a simple library circulation desk system.">
+<style>
+:root{--bg:#f6f4ef;--surface:#fff;--text:#1f2428;--muted:#5d6670;--line:#ddd8cc;--accent:#1d5c63;--accent-text:#fff;--ok:#2d6a3e;--warn:#8a5a00;--bad:#a3262a;--okbg:#e4f1e7;--warnbg:#fbefcf;--badbg:#f8dcdc;--grey:#ecebe6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15181a;--surface:#1f2326;--text:#e8eaeb;--muted:#a0a8ae;--line:#343a3e;--accent:#5fb3bb;--accent-text:#0d1a1c;--ok:#8ed19f;--warn:#e8c46a;--bad:#f09a9d;--okbg:#1f3526;--warnbg:#3a3015;--badbg:#401e20;--grey:#2a2f32;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15181a;--surface:#1f2326;--text:#e8eaeb;--muted:#a0a8ae;--line:#343a3e;--accent:#5fb3bb;--accent-text:#0d1a1c;--ok:#8ed19f;--warn:#e8c46a;--bad:#f09a9d;--okbg:#1f3526;--warnbg:#3a3015;--badbg:#401e20;--grey:#2a2f32;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Georgia,"Iowan Old Style",serif}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:14px}
+h1{font-size:1.6rem;margin:0}.sub,.meta{color:var(--muted);font-size:.88rem;font-family:system-ui,sans-serif;margin:0}
+.btn{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font:.9rem system-ui,sans-serif}
+.btn:hover{border-color:var(--accent)}.btn.primary{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
+.btn.danger{color:var(--bad)}.btn.sm{padding:4px 10px;font-size:.82rem}.btn:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.tools,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.stat b{display:block;font:600 1.5rem system-ui,sans-serif}.stat span{color:var(--muted);font:.82rem system-ui,sans-serif}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:14px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:3px solid transparent;padding:8px 14px;cursor:pointer;font:600 .95rem system-ui,sans-serif;color:var(--muted);white-space:nowrap}
+.tab[aria-selected=true]{color:var(--accent);border-bottom-color:var(--accent)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.bar input,.bar select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-family:system-ui,sans-serif}.bar input{flex:1 1 200px}
+.tw{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;font:.9rem system-ui,sans-serif;min-width:640px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:.8rem}tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.badge{font:600 .76rem system-ui,sans-serif;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.b-ok{background:var(--okbg);color:var(--ok)}.b-warn{background:var(--warnbg);color:var(--warn)}.b-bad{background:var(--badbg);color:var(--bad)}.b-done{background:var(--grey);color:var(--muted)}
+.empty{text-align:center;color:var(--muted);padding:28px 12px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);max-width:480px;width:calc(100% - 28px);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}dialog h2{margin:0 0 8px;font-size:1.2rem}
+label{display:block;font:600 .85rem system-ui,sans-serif;margin-top:10px}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-weight:400}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.err{color:var(--bad);font:.85rem system-ui,sans-serif;min-height:1.2em;margin-top:6px}
+.actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:8px 16px;border-radius:8px;font:.9rem system-ui,sans-serif;display:none;z-index:50;max-width:90%}
+.note{color:var(--muted);font:.8rem system-ui,sans-serif;margin-top:22px}
+@media(max-width:480px){.two{grid-template-columns:1fr}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>Library Centre Manager</h1><p class="sub">Stock, members and lending in one place.</p></div>
+  <div class="tools"><button class="btn" id="tourBtn">Take a Tour</button><button class="btn" id="themeBtn" aria-label="Toggle light or dark theme">Theme</button><button class="btn" id="setBtn">Settings</button></div>
+</header>
+
+<section class="stats" aria-label="Summary">
+  <div class="stat"><b id="s1">0</b><span>Titles</span></div>
+  <div class="stat"><b id="s2">0</b><span>Copies owned</span></div>
+  <div class="stat"><b id="s3">0</b><span>Available now</span></div>
+  <div class="stat"><b id="s4">0</b><span>Lent out</span></div>
+  <div class="stat"><b id="s5">0</b><span>Overdue</span></div>
+</section>
+
+<div class="tabs" role="tablist">
+  <button class="tab" role="tab" data-t="stock" aria-selected="true">Stock</button>
+  <button class="tab" role="tab" data-t="loans" aria-selected="false">Lending</button>
+  <button class="tab" role="tab" data-t="members" aria-selected="false">Members</button>
+</div>
+
+<section id="p-stock">
+  <div class="bar"><input type="search" id="qs" placeholder="Search title, author, ISBN, category or shelf" aria-label="Search stock">
+  <select id="fs" aria-label="Stock filter"><option value="all">All titles</option><option value="out">Out of stock</option><option value="low">Low stock (1 left)</option></select>
+  <button class="btn primary" id="addBook">+ Add title</button></div>
+  <div class="tw"><table><thead><tr><th>Title</th><th>Shelf</th><th class="n">Owned</th><th class="n">Lent</th><th class="n">Lost</th><th class="n">Available</th><th>Actions</th></tr></thead><tbody id="tbStock"></tbody></table></div>
+</section>
+
+<section id="p-loans" hidden>
+  <div class="bar"><input type="search" id="ql" placeholder="Search book or member" aria-label="Search loans">
+  <select id="fl" aria-label="Loan filter"><option value="open">Open loans</option><option value="overdue">Overdue</option><option value="closed">Returned</option><option value="all">All</option></select>
+  <button class="btn primary" id="addLoan">+ Issue book</button></div>
+  <div class="tw"><table><thead><tr><th>Book</th><th>Member</th><th>Issued</th><th>Due</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tbLoans"></tbody></table></div>
+</section>
+
+<section id="p-members" hidden>
+  <div class="bar"><input type="search" id="qm" placeholder="Search name, phone or email" aria-label="Search members"><button class="btn primary" id="addMem">+ Add member</button></div>
+  <div class="tw"><table><thead><tr><th>Name</th><th>Contact</th><th class="n">Books out</th><th>Actions</th></tr></thead><tbody id="tbMem"></tbody></table></div>
+</section>
+
+<div class="tools" style="margin-top:20px"><button class="btn" id="exportBtn">Export backup (JSON)</button><button class="btn" id="importBtn">Import backup</button><input type="file" id="file" accept="application/json,.json" hidden></div>
+<p class="note">All records are stored only in this browser on this device and are never sent anywhere. Clearing browser data erases them, so export a backup regularly. Available = owned − lost − currently lent. Keep member details minimal; don’t store sensitive personal data here.</p>
+</div>
+
+<dialog id="dBook" aria-labelledby="dbT"><h2 id="dbT">Add title</h2>
+  <label>Title *<input id="bTitle" maxlength="150"></label><label>Author<input id="bAuthor" maxlength="100"></label>
+  <div class="two"><label>ISBN / accession no.<input id="bIsbn" maxlength="30"></label><label>Category<input id="bCat" maxlength="50"></label></div>
+  <div class="two"><label>Shelf / location<input id="bShelf" maxlength="30"></label><label>Copies owned *<input type="number" id="bTotal" min="1" max="9999" value="1"></label></div>
+  <label>Lost / damaged copies<input type="number" id="bLost" min="0" max="9999" value="0"></label>
+  <div class="err" id="eBook" role="alert"></div><div class="actions"><button class="btn" data-close="dBook">Cancel</button><button class="btn primary" id="saveBook">Save</button></div></dialog>
+
+<dialog id="dMem" aria-labelledby="dmT"><h2 id="dmT">Add member</h2>
+  <label>Full name *<input id="mName" maxlength="100"></label>
+  <div class="two"><label>Phone<input id="mPhone" maxlength="25" inputmode="tel"></label><label>Email<input id="mMail" maxlength="100" type="email"></label></div>
+  <div class="err" id="eMem" role="alert"></div><div class="actions"><button class="btn" data-close="dMem">Cancel</button><button class="btn primary" id="saveMem">Save</button></div></dialog>
+
+<dialog id="dLoan" aria-labelledby="dlT"><h2 id="dlT">Issue book</h2>
+  <label>Book *<select id="lBook"></select></label><label>Member *<select id="lMem"></select></label>
+  <div class="two"><label>Issue date<input type="date" id="lIssue"></label><label>Due date<input type="date" id="lDue"></label></div>
+  <div class="err" id="eLoan" role="alert"></div><div class="actions"><button class="btn" data-close="dLoan">Cancel</button><button class="btn primary" id="saveLoan">Issue</button></div></dialog>
+
+<dialog id="dSet" aria-labelledby="dsT"><h2 id="dsT">Settings</h2>
+  <label>Centre name<input id="sName" maxlength="80"></label>
+  <div class="two"><label>Loan period (days)<input type="number" id="sDays" min="1" max="365"></label><label>Fine per overdue day<input type="number" id="sFine" min="0" step="0.5"></label></div>
+  <div class="err" id="eSet" role="alert"></div><div class="actions"><button class="btn" data-close="dSet">Cancel</button><button class="btn primary" id="saveSet">Save</button></div></dialog>
+
+<dialog id="dConf" aria-labelledby="dcT"><h2 id="dcT">Are you sure?</h2><p id="dcM"></p><div class="actions"><button class="btn" data-close="dConf">Cancel</button><button class="btn danger" id="dcY">Confirm</button></div></dialog>
+<dialog id="dTour" aria-labelledby="dtT"><h2 id="dtT"></h2><p id="dtX"></p><div class="actions"><button class="btn" id="tX">Close</button><button class="btn" id="tP">Back</button><button class="btn primary" id="tN">Next</button></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+(function(){
+var KEY='libraryCentreManager.v1',$=function(i){return document.getElementById(i)};
+var D={settings:{name:'',days:21,fine:1},books:[],members:[],loans:[]};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save in this browser. Export a backup.')}}
+function isDate(s){return typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)}
+function cleanData(d){if(!d||typeof d!=='object')return null;
+ var o={settings:Object.assign({name:'',days:21,fine:1},d.settings||{}),books:[],members:[],loans:[]},ids={};
+ function uniq(a,f){var s={};return (Array.isArray(a)?a:[]).filter(function(x){if(!x||typeof x.id!=='string'||s[x.id]||!f(x))return false;s[x.id]=1;return true})}
+ o.books=uniq(d.books,function(b){return typeof b.title==='string'&&b.title.trim()&&Number.isInteger(b.total)&&b.total>=0});
+ o.members=uniq(d.members,function(m){return typeof m.name==='string'&&m.name.trim()});
+ var bi={},mi={};o.books.forEach(function(b){bi[b.id]=1;b.lost=Number.isInteger(b.lost)&&b.lost>=0?b.lost:0});o.members.forEach(function(m){mi[m.id]=1});
+ o.loans=uniq(d.loans,function(l){return bi[l.bookId]&&mi[l.memberId]&&isDate(l.issued)&&isDate(l.due)&&(!l.returned||isDate(l.returned))});
+ return o}
+try{var r=localStorage.getItem(KEY);if(r){var c=cleanData(JSON.parse(r));if(c)D=c}}catch(e){}
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function iso(d){var m=d.getMonth()+1,x=d.getDate();return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(x<10?'0':'')+x}
+function today(){return iso(new Date())}
+function addDays(s,n){var d=new Date(s+'T00:00:00');d.setDate(d.getDate()+n);return iso(d)}
+function diff(a,b){return Math.round((new Date(b+'T00:00:00')-new Date(a+'T00:00:00'))/864e5)}
+function fmt(s){return new Date(s+'T00:00:00').toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var tt;function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(tt);tt=setTimeout(function(){t.style.display='none'},3000)}
+function book(id){return D.books.find(function(b){return b.id===id})}
+function mem(id){return D.members.find(function(m){return m.id===id})}
+function lent(id){return D.loans.filter(function(l){return l.bookId===id&&!l.returned}).length}
+function avail(b){return b.total-(b.lost||0)-lent(b.id)}
+function fineFor(l){var end=l.returned||today(),n=diff(l.due,end);return n>0?n*(+D.settings.fine||0):0}
+function loanStatus(l){if(l.returned)return{k:'closed',t:'Returned '+fmt(l.returned),c:'b-done'};var n=diff(today(),l.due);
+ if(n<0)return{k:'overdue',t:'Overdue '+(-n)+'d · fine '+fineFor(l),c:'b-bad'};if(n<=2)return{k:'open',t:n===0?'Due today':'Due in '+n+'d',c:'b-warn'};return{k:'open',t:'Due in '+n+'d',c:'b-ok'}}
+
+function render(){
+ $('s1').textContent=D.books.length;
+ var own=0,av=0;D.books.forEach(function(b){own+=b.total;av+=avail(b)});
+ var open=D.loans.filter(function(l){return !l.returned});
+ $('s2').textContent=own;$('s3').textContent=av;$('s4').textContent=open.length;
+ $('s5').textContent=open.filter(function(l){return loanStatus(l).k==='overdue'}).length;
+ document.title=(D.settings.name?D.settings.name+' · ':'')+'Library Centre Manager';
+ // stock
+ var q=$('qs').value.trim().toLowerCase(),f=$('fs').value;
+ var rows=D.books.filter(function(b){var a=avail(b);if(f==='out'&&a>0)return false;if(f==='low'&&a!==1)return false;
+  return !q||[b.title,b.author,b.isbn,b.category,b.shelf].join(' ').toLowerCase().indexOf(q)>-1}).sort(function(a,b){return a.title.localeCompare(b.title)});
+ $('tbStock').innerHTML=rows.length?rows.map(function(b){var a=avail(b),cls=a<=0?'b-bad':a===1?'b-warn':'b-ok',txt=a<=0?'Out of stock':a===1?'Low':'In stock';
+  return '<tr data-id="'+esc(b.id)+'"><td><b>'+esc(b.title)+'</b><div class="meta">'+esc([b.author,b.category,b.isbn].filter(Boolean).join(' · '))+'</div></td><td>'+esc(b.shelf||'—')+'</td><td class="n">'+b.total+'</td><td class="n">'+lent(b.id)+'</td><td class="n">'+(b.lost||0)+'</td><td class="n"><b>'+a+'</b> <span class="badge '+cls+'">'+txt+'</span></td><td><div class="row"><button class="btn sm" data-a="issue"'+(a<=0?' disabled':'')+'>Issue</button><button class="btn sm" data-a="editB">Edit</button><button class="btn sm danger" data-a="delB">Delete</button></div></td></tr>'}).join(''):'<tr><td colspan="7" class="empty">'+(D.books.length?'No titles match.':'No titles yet. Choose “Add title” to start your catalogue.')+'</td></tr>';
+ // loans
+ var ql=$('ql').value.trim().toLowerCase(),fl=$('fl').value;
+ var ls=D.loans.filter(function(l){var s=loanStatus(l).k;if(fl==='open'&&s==='closed')return false;if(fl==='overdue'&&s!=='overdue')return false;if(fl==='closed'&&s!=='closed')return false;
+  var b=book(l.bookId),m=mem(l.memberId);return !ql||((b?b.title:'')+' '+(m?m.name:'')).toLowerCase().indexOf(ql)>-1})
+  .sort(function(a,b){return (a.returned?1:0)-(b.returned?1:0)||a.due.localeCompare(b.due)});
+ $('tbLoans').innerHTML=ls.length?ls.map(function(l){var b=book(l.bookId),m=mem(l.memberId),s=loanStatus(l);
+  return '<tr data-id="'+esc(l.id)+'"><td>'+esc(b?b.title:'(deleted)')+'</td><td>'+esc(m?m.name:'(deleted)')+'</td><td>'+fmt(l.issued)+'</td><td>'+fmt(l.due)+'</td><td><span class="badge '+s.c+'">'+esc(s.t)+'</span>'+(l.returned&&fineFor(l)?'<div class="meta">Fine '+fineFor(l)+'</div>':'')+'</td><td><div class="row">'+(l.returned?'':'<button class="btn sm" data-a="ret">Return</button><button class="btn sm" data-a="renew">Renew</button>')+'<button class="btn sm danger" data-a="delL">Delete</button></div></td></tr>'}).join(''):'<tr><td colspan="6" class="empty">No loans in this view.</td></tr>';
+ // members
+ var qm=$('qm').value.trim().toLowerCase();
+ var ms=D.members.filter(function(m){return !qm||[m.name,m.phone,m.email].join(' ').toLowerCase().indexOf(qm)>-1}).sort(function(a,b){return a.name.localeCompare(b.name)});
+ $('tbMem').innerHTML=ms.length?ms.map(function(m){var n=D.loans.filter(function(l){return l.memberId===m.id&&!l.returned}).length;
+  return '<tr data-id="'+esc(m.id)+'"><td><b>'+esc(m.name)+'</b></td><td>'+esc([m.phone,m.email].filter(Boolean).join(' · ')||'—')+'</td><td class="n">'+n+'</td><td><div class="row"><button class="btn sm" data-a="editM">Edit</button><button class="btn sm danger" data-a="delM">Delete</button></div></td></tr>'}).join(''):'<tr><td colspan="4" class="empty">'+(D.members.length?'No members match.':'No members yet. Choose “Add member”.')+'</td></tr>';
+}
+['qs','fs','ql','fl','qm'].forEach(function(i){$(i).addEventListener('input',render)});
+
+// tabs
+document.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){document.querySelectorAll('.tab').forEach(function(x){x.setAttribute('aria-selected',x===t)});
+ ['stock','loans','members'].forEach(function(n){$('p-'+n).hidden=n!==t.dataset.t})}});
+function showTab(n){document.querySelector('.tab[data-t="'+n+'"]').click()}
+document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){$(b.dataset.close).close()}});
+var cb=null;function ask(t,m,f){$('dcT').textContent=t;$('dcM').textContent=m;cb=f;$('dConf').showModal()}
+$('dcY').onclick=function(){$('dConf').close();if(cb)cb()};
+
+// books
+var eb=null;
+function openBook(b){eb=b?b.id:null;$('dbT').textContent=b?'Edit title':'Add title';$('bTitle').value=b?b.title:'';$('bAuthor').value=b?b.author||'':'';$('bIsbn').value=b?b.isbn||'':'';$('bCat').value=b?b.category||'':'';$('bShelf').value=b?b.shelf||'':'';$('bTotal').value=b?b.total:1;$('bLost').value=b?b.lost||0:0;$('eBook').textContent='';$('dBook').showModal();$('bTitle').focus()}
+$('addBook').onclick=function(){openBook(null)};
+$('saveBook').onclick=function(){var t=$('bTitle').value.trim(),tot=parseInt($('bTotal').value,10),lost=parseInt($('bLost').value||'0',10),e=$('eBook');
+ if(!t){e.textContent='Please enter a title.';return}
+ if(!(tot>=1)||!(lost>=0)){e.textContent='Enter whole numbers: at least 1 copy owned, and 0 or more lost.';return}
+ if(lost>tot){e.textContent='Lost copies cannot exceed copies owned.';return}
+ if(eb&&tot-lost<lent(eb)){e.textContent='Owned minus lost ('+(tot-lost)+') cannot be below the '+lent(eb)+' copies currently lent out.';return}
+ var rec={title:t,author:$('bAuthor').value.trim(),isbn:$('bIsbn').value.trim(),category:$('bCat').value.trim(),shelf:$('bShelf').value.trim(),total:tot,lost:lost};
+ if(eb){D.books=D.books.map(function(b){return b.id===eb?Object.assign({},b,rec):b})}else{rec.id=uid('b');D.books.push(rec)}
+ save();render();$('dBook').close();toast('Stock saved.')};
+
+// members
+var em=null;
+function openMem(m){em=m?m.id:null;$('dmT').textContent=m?'Edit member':'Add member';$('mName').value=m?m.name:'';$('mPhone').value=m?m.phone||'':'';$('mMail').value=m?m.email||'':'';$('eMem').textContent='';$('dMem').showModal();$('mName').focus()}
+$('addMem').onclick=function(){openMem(null)};
+$('saveMem').onclick=function(){var n=$('mName').value.trim(),mail=$('mMail').value.trim();
+ if(!n){$('eMem').textContent='Please enter the member’s name.';return}
+ if(mail&&!/^\S+@\S+\.\S+$/.test(mail)){$('eMem').textContent='That email address doesn’t look right.';return}
+ var rec={name:n,phone:$('mPhone').value.trim(),email:mail};
+ if(em){D.members=D.members.map(function(m){return m.id===em?Object.assign({},m,rec):m})}else{rec.id=uid('m');D.members.push(rec)}
+ save();render();$('dMem').close();toast('Member saved.')};
+
+// loans
+function openLoan(bid){
+ if(!D.members.length){toast('Add a member first.');showTab('members');return}
+ var opts=D.books.filter(function(b){return avail(b)>0}).sort(function(a,b){return a.title.localeCompare(b.title)});
+ if(!opts.length){toast('No copies are available to issue.');return}
+ $('lBook').innerHTML=opts.map(function(b){return '<option value="'+esc(b.id)+'">'+esc(b.title)+' ('+avail(b)+' available)</option>'}).join('');
+ if(bid)$('lBook').value=bid;
+ $('lMem').innerHTML=D.members.slice().sort(function(a,b){return a.name.localeCompare(b.name)}).map(function(m){return '<option value="'+esc(m.id)+'">'+esc(m.name)+'</option>'}).join('');
+ $('lIssue').value=today();$('lDue').value=addDays(today(),+D.settings.days||21);$('eLoan').textContent='';$('dLoan').showModal()}
+$('addLoan').onclick=function(){openLoan()};
+$('lIssue').onchange=function(){if($('lIssue').value)$('lDue').value=addDays($('lIssue').value,+D.settings.days||21)};
+$('saveLoan').onclick=function(){var bid=$('lBook').value,mid=$('lMem').value,i=$('lIssue').value,d=$('lDue').value,b=book(bid);
+ if(!b||!mem(mid)){$('eLoan').textContent='Choose a book and a member.';return}
+ if(!i||!d||d<i){$('eLoan').textContent='Enter valid dates; the due date cannot be before the issue date.';return}
+ if(avail(b)<=0){$('eLoan').textContent='No copies of this title are available.';return}
+ D.loans.push({id:uid('l'),bookId:bid,memberId:mid,issued:i,due:d});save();render();$('dLoan').close();toast('Book issued. '+(avail(b))+' copies left.')};
+
+var renewId=null;
+$('tbLoans').onclick=function(ev){var btn=ev.target.closest('button[data-a]');if(!btn)return;var l=D.loans.find(function(x){return x.id===btn.closest('tr').dataset.id});if(!l)return;
+ if(btn.dataset.a==='ret'){var fine=fineFor(l);l.returned=today();save();render();toast(fine?'Returned. Fine due: '+fine+'.':'Returned.')}
+ else if(btn.dataset.a==='renew'){l.due=addDays(l.due>today()?l.due:today(),+D.settings.days||21);save();render();toast('Renewed until '+fmt(l.due)+'.')}
+ else if(btn.dataset.a==='delL')ask('Delete loan record?','This removes the record permanently'+(l.returned?'.':' and puts the copy back in stock.'),function(){D.loans=D.loans.filter(function(x){return x!==l});save();render()})};
+$('tbStock').onclick=function(ev){var btn=ev.target.closest('button[data-a]');if(!btn)return;var b=book(btn.closest('tr').dataset.id);if(!b)return;
+ if(btn.dataset.a==='issue')openLoan(b.id);else if(btn.dataset.a==='editB')openBook(b);
+ else if(btn.dataset.a==='delB'){if(D.loans.some(function(l){return l.bookId===b.id&&!l.returned})){toast('Can’t delete: copies are still lent out.');return}
+  ask('Delete title?','“'+b.title+'” and its loan history will be removed permanently.',function(){D.books=D.books.filter(function(x){return x!==b});D.loans=D.loans.filter(function(l){return l.bookId!==b.id});save();render()})}};
+$('tbMem').onclick=function(ev){var btn=ev.target.closest('button[data-a]');if(!btn)return;var m=mem(btn.closest('tr').dataset.id);if(!m)return;
+ if(btn.dataset.a==='editM')openMem(m);
+ else if(btn.dataset.a==='delM'){if(D.loans.some(function(l){return l.memberId===m.id&&!l.returned})){toast('Can’t delete: this member still has books out.');return}
+  ask('Delete member?',m.name+' and their loan history will be removed permanently.',function(){D.members=D.members.filter(function(x){return x!==m});D.loans=D.loans.filter(function(l){return l.memberId!==m.id});save();render()})}};
+
+// settings
+$('setBtn').onclick=function(){$('sName').value=D.settings.name||'';$('sDays').value=D.settings.days;$('sFine').value=D.settings.fine;$('eSet').textContent='';$('dSet').showModal()};
+$('saveSet').onclick=function(){var d=parseInt($('sDays').value,10),f=parseFloat($('sFine').value);
+ if(!(d>=1&&d<=365)||!(f>=0)){$('eSet').textContent='Loan period must be 1–365 days and the fine 0 or more.';return}
+ D.settings={name:$('sName').value.trim(),days:d,fine:f};save();render();$('dSet').close();toast('Settings saved.')};
+
+// backup
+$('exportBtn').onclick=function(){var blob=new Blob([JSON.stringify({app:'library-centre-manager',version:1,exported:new Date().toISOString(),data:D},null,2)],{type:'application/json'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='library-centre-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup created.')};
+$('importBtn').onclick=function(){$('file').click()};
+$('file').onchange=function(){var f=this.files[0];this.value='';if(!f)return;var r=new FileReader();
+ r.onload=function(){try{var j=JSON.parse(r.result),c=cleanData(j.data||j);if(!c||(!c.books.length&&!c.members.length))throw 0;
+  ask('Replace all current data?','This backup has '+c.books.length+' titles, '+c.members.length+' members and '+c.loans.length+' loans. It will replace your current '+D.books.length+' titles, '+D.members.length+' members and '+D.loans.length+' loans.',function(){D=c;save();render();toast('Backup imported.')})}
+  catch(e){toast('That file is not a valid backup.')}};r.onerror=function(){toast('Could not read the file.')};r.readAsText(f)};
+
+// theme
+$('themeBtn').onclick=function(){var h=document.documentElement,dark=h.dataset.theme?h.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;h.dataset.theme=dark?'light':'dark';try{localStorage.setItem(KEY+'.theme',h.dataset.theme)}catch(e){}};
+try{var th=localStorage.getItem(KEY+'.theme');if(th)document.documentElement.dataset.theme=th}catch(e){}
+
+// tour
+var S=[['Welcome','This tool runs a small library centre: your stock, your members and the books going in and out.'],
+['Stock tab','Add each title with the number of copies you own. The table shows how many are lent, lost and available, and flags low or out-of-stock titles.'],
+['Members tab','Register your members here so you can lend to them. A member with books out can’t be deleted.'],
+['Lending tab','Issue a book to a member, then use Return or Renew. Available stock updates automatically, and you can’t lend a title with no copies left.'],
+['Fines and settings','Set the centre name, loan period and fine per overdue day in Settings. Overdue loans show the fine so far.'],
+['Back up your data','Records live only in this browser. Export a backup regularly and use Import to restore it.']],ti=0;
+function tour(){$('dtT').textContent=(ti+1)+' of '+S.length+': '+S[ti][0];$('dtX').textContent=S[ti][1];$('tP').disabled=!ti;$('tN').textContent=ti===S.length-1?'Done':'Next'}
+function endTour(){$('dTour').close();try{localStorage.setItem(KEY+'.toured','1')}catch(e){}}
+$('tourBtn').onclick=function(){ti=0;tour();$('dTour').showModal()};
+$('tN').onclick=function(){if(ti===S.length-1)endTour();else{ti++;tour()}};$('tP').onclick=function(){if(ti){ti--;tour()}};$('tX').onclick=endTour;
+
+render();
+try{if(!localStorage.getItem(KEY+'.toured')&&!D.books.length){ti=0;tour();$('dTour').showModal()}}catch(e){}
+})();
+</script>
+</body>
+</html>

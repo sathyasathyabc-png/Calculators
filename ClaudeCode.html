@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Claude Code Walkthrough</title>
+<meta name="claude:search" content="A step-by-step hands-on tutorial for Claude Code, Anthropic's terminal coding agent. Fifteen steps from install to CLAUDE.md, permissions, plan mode, testing, context management, custom slash commands, subagents, MCP, hooks and headless use, using a Goa trip assistant project. Progress is saved in the browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf9f5;--card:#fff;--ink:#1f1e1d;--mute:#5f5c55;--line:#e3e0d6;--acc:#c0562f;--accbg:#fbeee8;--code:#1e1d1b;--codeink:#f1eee6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1917;--card:#252320;--ink:#efece4;--mute:#a8a398;--line:#3a3732;--acc:#ec8a64;--accbg:#3a2a22;--code:#0f0e0d}}
+:root[data-theme="dark"]{--bg:#1a1917;--card:#252320;--ink:#efece4;--mute:#a8a398;--line:#3a3732;--acc:#ec8a64;--accbg:#3a2a22;--code:#0f0e0d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.w{max-width:860px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:8px 0}h2{font-size:1.15rem;margin:0 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.mute{color:var(--mute)}
+.note{background:var(--accbg);border-radius:8px;padding:10px 12px;margin:10px 0;font-size:.93rem}
+.bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);width:0}
+pre{background:var(--code);color:var(--codeink);border-radius:8px;padding:12px;overflow-x:auto;font-size:.82rem;line-height:1.5;margin:6px 0}
+code{font-family:ui-monospace,Menlo,Consolas,monospace}
+p code,li code{background:var(--accbg);padding:1px 5px;border-radius:4px;font-size:.88em}
+.tag{display:inline-block;font-size:.75rem;background:var(--accbg);color:var(--acc);border-radius:6px;padding:2px 8px;font-weight:600}
+.btn{background:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.btn:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+.lk a{display:inline-block;margin:4px 8px 0 0;padding:3px 10px;border:1px solid var(--line);border-radius:20px;text-decoration:none;font-size:.88rem}
+.exp{border-left:3px solid var(--acc);padding-left:10px;margin:8px 0;font-size:.93rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>Claude Code Walkthrough</h1>
+<p class="mute">Fifteen hands-on steps. You will build the Goa trip assistant from the course while learning Claude Code.</p>
+<div class="note"><b>Check before you rely on it:</b> Claude Code changes quickly. These steps come from my general knowledge, not a live check, so a command or menu may differ in your version. Use <code>/help</code> inside Claude Code and the linked docs as the final word.</div>
+<div class="bar" role="progressbar" aria-label="Walkthrough progress" aria-valuemin="0" aria-valuemax="100" id="pb"><i id="pf"></i></div>
+<p class="mute" id="pt"></p>
+<div id="steps"></div>
+<p><button class="btn" id="rs">Reset progress</button></p>
+</div>
+<script>
+var D="https://docs.claude.com/en/docs/claude-code/";
+var S=[
+{t:"Install and check",g:"Get the claude command working.",b:"You need a terminal. One common route uses Node.js and npm. Anthropic also offers other installers, so check the quickstart for the one that suits your system.",c:"npm install -g @anthropic-ai/claude-code\nclaude --version",e:"A version number prints. If the command is not found, reopen the terminal.",l:[["Quickstart",D+"quickstart"],["Overview",D+"overview"]]},
+{t:"Start in a project folder",g:"Always launch Claude Code inside the project it should work on.",b:"Claude Code reads and edits files in the folder where you start it. The first launch asks you to log in.",c:"mkdir goa-trip && cd goa-trip\ngit init\nclaude",e:"A welcome screen and a prompt box appear. Type <code>/help</code> to list commands. Press Ctrl+C twice to leave.",l:[["Quickstart",D+"quickstart"]]},
+{t:"Explore before changing",g:"Learn to ask questions about code.",b:"With an existing repo, start by understanding it. Use <code>@</code> to point at a file or folder.",c:"> explain what this folder contains\n> how does @tools.py work?\n> where is the API key read from?",e:"Claude reads files and answers. In an empty folder it will say there is little to explain, which is fine.",l:[["Overview",D+"overview"]]},
+{t:"Write CLAUDE.md",g:"Give the project standing rules.",b:"CLAUDE.md is read at the start of each session. Run <code>/init</code> to generate one for an existing codebase, or write it yourself. Keep it short, and never put secrets in it.",c:"# CLAUDE.md\n- Python 3.12, tests with pytest\n- Run tests: pytest -q\n- API keys only from environment variables\n- Tools live in tools.py, agents in agents.py\n- Never commit .env files",e:"New sessions follow these rules without you repeating them. This is the project-level version of a system prompt.",l:[["Memory and CLAUDE.md",D+"memory"]]},
+{t:"Build the first tool",g:"Give a clear task and review what it proposes.",b:"Ask for a small piece. Claude shows each file edit and asks permission. Read the diff before accepting.",c:"> create tools.py with search_hotels(city, check_in, check_out)\n  returning fake data for now, plus a pytest test",e:"Files appear, and you approve each change. You decide what to allow.",l:[["Overview",D+"overview"]]},
+{t:"Permissions and plan mode",g:"Stay in control of risky actions.",b:"Claude Code asks before running commands or editing files. Shift+Tab usually cycles modes, including plan mode, where it proposes a plan without changing anything. Use <code>/permissions</code> to review allow and deny rules.",c:"# press Shift+Tab to cycle modes\n> plan how to add search_flights and a manager that merges results",e:"In plan mode you get a plan to approve first. This mirrors the course rule of limiting tool permissions.",l:[["Settings and permissions",D+"settings"]]},
+{t:"Test and fix loop",g:"Let Claude run tests and repair failures.",b:"Agents work best with a way to check themselves. Tests are that check.",c:"> run pytest and fix any failures\n> add a test for an empty city name",e:"Claude runs the command (after permission), reads the output and edits code until tests pass.",l:[["Overview",D+"overview"]]},
+{t:"Manage context",g:"Avoid stale context, as in lesson 2.",b:"Long sessions fill the context window. <code>/clear</code> starts fresh for an unrelated task, and <code>/compact</code> summarises the old conversation. You can resume earlier sessions from the command line.",c:"> /clear        # new task, clean slate\n> /compact       # keep going, shorter history\n\nclaude --continue   # resume the latest session\nclaude --resume     # pick an earlier session",e:"This is the same fresh-session idea you learned for chat apps.",l:[["Overview",D+"overview"]]},
+{t:"Custom slash command",g:"Save a prompt you repeat.",b:"A markdown file in <code>.claude/commands/</code> becomes a slash command named after the file.",c:"mkdir -p .claude/commands\ncat > .claude/commands/review.md <<'EOF'\nReview the uncommitted changes. List bugs, missing tests\nand any hard-coded secrets. Be concise.\nEOF\n\n> /review",e:"The prompt in the file runs when you type <code>/review</code>. Teams can share these through git.",l:[["Slash commands",D+"slash-commands"]]},
+{t:"Create a subagent",g:"Build the hotel specialist from lesson 7.",b:"A subagent is a markdown file with a short header in <code>.claude/agents/</code>. It gets its own context and a limited tool list. You can also run <code>/agents</code> to manage them.",c:"mkdir -p .claude/agents\ncat > .claude/agents/hotel-checker.md <<'EOF'\n---\nname: hotel-checker\ndescription: Reviews search_hotels code and tests. Use after hotel changes.\ntools: Read, Grep, Bash\n---\nYou review hotel search code. Report bugs briefly.\nNever edit files.\nEOF\n\n> use the hotel-checker agent on tools.py",e:"A separate worker reviews the file and returns a short result. This is isolated context with limited tools.",l:[["Subagents",D+"sub-agents"]]},
+{t:"Connect an MCP server",g:"Add outside tools to Claude Code.",b:"MCP servers expose services as tools. Add one with <code>claude mcp add</code> and check it with <code>/mcp</code>. Replace the placeholders with a real server from its own documentation.",c:"claude mcp add --transport http <name> <server-url>\nclaude mcp list\n\n> /mcp     # status inside a session",e:"The server’s tools appear and Claude can use them with your permission. Only add servers you trust.",l:[["MCP in Claude Code",D+"mcp"],["MCP site","https://modelcontextprotocol.io"],["Example servers","https://github.com/modelcontextprotocol/servers"]]},
+{t:"Add a hook",g:"Run a command automatically after edits.",b:"Hooks run your own commands at set points, such as after Claude edits a file. They live in your settings file. The format changes between versions, so read the hooks page first.",c:"// .claude/settings.json (check the docs for the current format)\n{\n  \"hooks\": {\n    \"PostToolUse\": [{\n      \"matcher\": \"Edit|Write\",\n      \"hooks\": [{\"type\":\"command\",\"command\":\"black .\"}]\n    }]\n  }\n}",e:"Your formatter runs after each edit. Hooks run with your permissions, so review them like any script.",l:[["Hooks",D+"hooks"]]},
+{t:"Use it in scripts",g:"Run Claude Code without the interactive screen.",b:"The <code>-p</code> flag runs one prompt and prints the answer. This is useful in scripts and automation.",c:"claude -p \"list TODO comments in this repo\"\ngit diff | claude -p \"review this diff for bugs\"",e:"The result prints to the terminal and the command exits. Be careful what you automate.",l:[["Overview",D+"overview"]]},
+{t:"Git workflow",g:"Commit with review.",b:"Ask Claude to branch and commit, but read the diff yourself first. Check that no keys are included.",c:"> create a branch add-flight-search\n> show the diff, then commit with a clear message\ngit log --oneline -3",e:"You get small, understandable commits. You stay the reviewer.",l:[["Overview",D+"overview"]]},
+{t:"Capstone with Claude Code",g:"Build the whole Goa assistant.",b:"Use the earlier steps in order: CLAUDE.md, tools with fake data, hotel and flight subagents, a manager, sessions, then an eval script. Use plan mode first, tests as you go, and <code>/clear</code> between unrelated tasks.",c:"> plan the goa-trip project from the capstone lesson\n> build tools.py, agents.py, manager.py, sessions.py, evals.py\n> run the evals and report the pass rate",e:"A working project and an eval pass rate you can improve.",l:[["Quickstarts (demo apps)","https://github.com/anthropics/claude-quickstarts"],["Cookbook","https://github.com/anthropics/anthropic-cookbook"]]}
+];
+var P={};try{P=JSON.parse(localStorage.getItem("ccw")||"{}")||{};}catch(e){}
+function save(){try{localStorage.setItem("ccw",JSON.stringify(P));}catch(e){}}
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+function prog(){var d=0;S.forEach(function(s,i){if(P[i])d++;});var p=Math.round(d*100/S.length);document.getElementById("pf").style.width=p+"%";document.getElementById("pb").setAttribute("aria-valuenow",p);document.getElementById("pt").textContent=d+" of "+S.length+" steps done ("+p+"%)";}
+function draw(){var h="";S.forEach(function(s,i){h+='<div class="card"><span class="tag">Step '+(i+1)+'</span><h2>'+s.t+'</h2><p><b>Goal:</b> '+s.g+'</p><p>'+s.b+'</p><pre><code id="c'+i+'">'+esc(s.c)+'</code></pre><button class="btn" data-cp="'+i+'">Copy commands</button> <span class="mute" id="cm'+i+'" aria-live="polite"></span><div class="exp"><b>What you should see:</b> '+s.e+'</div><div class="lk">'+s.l.map(function(x){return'<a href="'+x[1]+'" target="_blank" rel="noopener noreferrer">'+x[0]+' ↗</a>';}).join("")+'</div><p><label><input type="checkbox" data-d="'+i+'" '+(P[i]?"checked":"")+'> I did this step</label></p></div>';});
+var el=document.getElementById("steps");el.innerHTML=h;prog();
+el.querySelectorAll("[data-d]").forEach(function(c){c.onchange=function(){P[c.dataset.d]=c.checked;save();prog();};});
+el.querySelectorAll("[data-cp]").forEach(function(b){b.onclick=function(){var i=b.dataset.cp,m=document.getElementById("cm"+i),txt=S[i].c;
+function manual(){var r=document.createRange();r.selectNodeContents(document.getElementById("c"+i));var s=window.getSelection();s.removeAllRanges();s.addRange(r);m.textContent="Selected. Press Ctrl+C or Cmd+C to copy.";}
+try{navigator.clipboard.writeText(txt).then(function(){m.textContent="Copied.";},manual);}catch(e){manual();}};});}
+document.getElementById("rs").onclick=function(){var r=document.getElementById("rs");if(r.dataset.s){P={};save();draw();r.textContent="Reset progress";delete r.dataset.s;}else{r.dataset.s=1;r.textContent="Click again to confirm";}};
+draw();
+</script>
+</body>
+</html>
